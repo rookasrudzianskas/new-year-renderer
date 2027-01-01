@@ -1,8 +1,8 @@
 # Midnight sound edit
 
-`midnight.flac` is the ready-to-mux stereo master. Start it at picture time zero. It contains exactly 960,000 sample frames at 48 kHz, 24-bit. The mix measures −17.1 LUFS integrated and −1.6 dBTP. Use 320 kb/s AAC for the MP4.
+`midnight.flac` is the ready-to-mux stereo master. Start it at picture time zero. It contains exactly 960,000 sample frames at 48 kHz, 24-bit. The mix measures −17.3 LUFS integrated and −1.6 dBTP. Use 320 kb/s AAC for the MP4.
 
-The shell breaks lead their reports by 280–490 ms. Near 11 seconds, the distant crowd and the rolling echoes fall away. Five short impacts cross the stereo field and the lake stays audible under the last shells.
+The main shell breaks lead their reports by 280–490 ms. Three smaller bursts beyond the forest have softer reports after 840–870 ms. Near 11 seconds, the distant crowd and the rolling echoes fall away. Five short impacts cross the stereo field and the lake stays audible under the last shells.
 
 ## Rebuild or retime
 

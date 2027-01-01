@@ -16,10 +16,10 @@ TIME = np.arange(N) / FS
 # Visual time, horizontal position, propagation delay, sound, playback rate, peak dB.
 # The shells are heard from 95 to 170 m away. The stone is at the listener's feet.
 SHELLS = [
-    (-.55,  .50, .33, "willow", 1.18,  -7),
+    (-.55,  .37, .33, "willow", 1.18,  -7),
     ( .55, -.32, .36, "peony",  1.09,  -4),
     (1.48,  .28, .31, "pop",     .97,  -6),
-    (1.78,  .48, .35, "willow", 1.34, -11),
+    (1.78,  .54, .35, "willow", 1.34, -11),
     (2.92, -.09, .43, "willow",  .87,  -3),
     (4.65, -.65, .34, "pop",    1.20,  -7),
     (4.82,  .60, .40, "peony",  1.38, -11),
@@ -28,14 +28,14 @@ SHELLS = [
     (7.86,  .53, .28, "pop",    1.10,  -8),
     (8.13, -.57, .33, "willow", 1.07,  -7),
     (8.92,  .09, .42, "peony",   .83,  -2),
-    (9.18, -.30, .34, "double", 1.16,  -7),
+    (9.18, -.36, .34, "double", 1.16,  -7),
     (9.40,  .38, .32, "pop",     .90,  -6),
     (13.68, -.32, .45, "willow",  .94,  -7),
     (14.51,  .42, .39, "pop",     .89, -11),
-    (15.60,  .00, .47, "peony",   .76,  -5),
+    (15.60, -.09, .47, "peony",   .76,  -5),
     (16.32, -.53, .34, "pop",    1.16, -12),
     (16.48,  .60, .39, "willow", 1.29, -12),
-    (17.68,  .18, .49, "double",  .83, -18),
+    (17.68,  .23, .49, "double",  .83, -14),
 ]
 SKIPS = [
     (11.34, -.55, "skim",    .77,  -4),
@@ -155,6 +155,18 @@ def fireworks(fx):
         if i % 3 != 1:
             tails.put("chips", arrival + .31, x, db - 9, rate * 1.13, high=8900,
                       flip=i % 2)
+    # The three little flowers beyond the bank are farther away. Filter
+    # their reports and let the last two flicker through the main volley.
+    for t, x, delay, effect, speed, level in [
+        (15.31, -.73, .84, "snap", .83, -16),
+        (16.71, .324, .87, "pop", 1.16, -19),
+        (16.94, .441, .84, "snap", 1.08, -17)
+    ]:
+        reports.put(effect, t + delay, x * .81, level, speed,
+                    width=.5, low=80, high=4400, flip=x < 0)
+    # The last launch climbs while the camera settles across the water.
+    tails.put("lift", 16.65, .25, -19, 1.27, low=150, high=5900, width=.57)
+    tails.put("whistle", 16.88, .18, -32, 1.22, low=320, high=5300, width=.45)
     # Wind-borne glitter and the hiss of long-burning stars overlap the next shells.
     for at, x, db, speed in [
         (-.08, .42, -13, 1.28), (1.70, -.32, -15, 1.65), (3.98, -.12, -9, 1.06),
