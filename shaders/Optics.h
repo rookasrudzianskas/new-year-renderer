@@ -30,7 +30,7 @@ inline float hash(uint n) {
 inline float2 centerUV(uint2 p,uint w,uint h) {return (float2(p)+.5f)/float2(w,h);}
 inline float3 air(float3 d) {
     float y=max(.001f,d.y);
-    float3 zenith=float3(.00098f,.00215f,.0054f);
-    float3 haze=float3(.011f,.023f,.042f);
+    float3 zenith=float3(.00104f,.00232f,.00462f);
+    float3 haze=float3(.0084f,.0168f,.0275f);
     return zenith*(1.f+.42f*(1.f-y))+haze*exp(-6.f*y);
 }

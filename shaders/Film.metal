@@ -33,7 +33,9 @@ kernel void diffuse(texture2d<half> blur [[texture(0)]],
 inline float3 filmic(float3 x) {
     float high=max(x.x,max(x.y,x.z));
     float3 soft=mix(x,float3(high),.69f*smoothstep(1.3f,12.f,high));
-    return 1.035f*soft/(soft+.28f);
+    // Film toe, then a soft shoulder and gentle warm highlight roll-off.
+    float3 toe=soft*soft/(soft+.011f);
+    return 1.045f*toe/(toe+.24f);
 }
 kernel void printFilm(texture2d<half> src [[texture(0)]], texture2d<half> bloom [[texture(1)]],
                       texture2d<float,access::write> output [[texture(2)]],
@@ -43,8 +45,8 @@ kernel void printFilm(texture2d<half> src [[texture(0)]], texture2d<half> bloom 
     float r2=dot(lens,lens);
     float3 color=float3(src.sample(linearClamp,uv).rgb);
     float3 glow=float3(bloom.sample(linearClamp,uv).rgb);
-    color=.78f*color+.081f*glow*float3(1.1f,1,.95f);
-    color*=1.24f*(1.f-.26f*r2);
+    color=.843f*color+.065f*glow*float3(1.16f,.98f,.96f);
+    color*=1.f-.34f*r2;
     float3 out=pow(saturate(filmic(color)),float3(1.f/2.35f));
     uint index=p.x+p.y*53939u+uint(f.pose.w*5139.f)*31337u;
     float grain=(hash(index)+hash(index^0x981e3acu)-1.f);

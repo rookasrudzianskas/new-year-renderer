@@ -24,10 +24,10 @@ inline void vapor(const Display& display, float time, std::vector<Wisp>& motes) 
                 float step=.72f/(2.2f+star.speed*expf(-t*star.resistance));
                 float a=age-t;
                 float3 pos=s.p+Display::flight(star,t)+wind*a;
-                float radius=.35f+.42f*sqrtf(a)+.11f*a;
+                float radius=.275f+.25f*sqrtf(a)+.086f*a;
                 float intensity=fade*strength*smooth(star.life,.36f*star.life,t)*smooth(.0f,.064f,t);
                 intensity*=rnd.r(.15f,1.4f)*sat((t1-t)/step);
-                dab(pos,radius,intensity*.010f/(radius*radius));
+                dab(pos,radius,intensity*.0075f/(radius*radius));
                 t+=step;
             }
         }
@@ -37,7 +37,7 @@ inline void vapor(const Display& display, float time, std::vector<Wisp>& motes) 
             float3 v=rnd.sphere()*rnd.r(.01f,1.f);
             float radius=rnd.r(1.05f,2.1f)+.23f*age;
             float3 pos=s.p+wind*age+v*(4.f+5.4f*damp(age,.61f));
-            dab(pos,radius,.06f*fade/(radius*radius)*rnd.r(.04f,1.f));
+            dab(pos,radius,.033f*fade/(radius*radius)*rnd.r(.04f,1.f));
         }
     }
 }

@@ -12,7 +12,7 @@ inline float3 stars(float3 d,float width) {
     float3 rnd=random3(float3(floor(xy),70));
     float l=max(.9f,3840.f/width);
     float r=length(fract(xy)-(.16f+.68f*rnd.xy));
-    float magnitude=.12f*pow(rnd.z,6.f);
+    float magnitude=.11f*pow(rnd.z,20.f);
     float3 tint=mix(float3(.55f,.72f,1.f),float3(1,.82f,.62f),rnd.x);
     return tint*magnitude*exp(-1600*r*r/(l*l))/(l*l)*smoothstep(.06f,.54f,d.y);
 }

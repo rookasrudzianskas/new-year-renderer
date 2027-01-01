@@ -41,7 +41,7 @@ kernel void illuminate(texture3d<half,access::write> light [[texture(0)]],
                        constant Frame& f [[buffer(0)]],constant Plume* plumes [[buffer(1)]],
                        uint3 tid [[thread_position_in_grid]]){
     float3 pos=(float3(tid)+.5f)*(spacing*4.f)-origin();
-    float3 sum=float3(.002f,.004f,.0095f);
+    float3 sum=float3(.003f,.005f,.0115f);
     float envelope=0;
     for(uint i=0;i<f.counts.x;i++){
         Plume p=plumes[i];
@@ -51,7 +51,7 @@ kernel void illuminate(texture3d<half,access::write> light [[texture(0)]],
         float a=p.light.w;
         float g=1.f/(1.f+(r*r)/(a*a));
         float hot=exp(-abs(r-p.scatter.w)/max(3.f,a*.29f));
-        sum+=p.light.rgb*(g*.55f+hot*.61f+12.f*p.scatter.y/(1.f+.016f*r*r));
+        sum+=p.light.rgb*(g*g*.26f+hot*.28f+4.f*p.scatter.y/(1.f+.016f*r*r));
         float falloff=r/p.center.w;
         envelope+=p.scatter.x*exp(-1.35f*falloff*falloff)*fade(.0f,.48f,age);
     }
@@ -89,7 +89,7 @@ kernel void mist(texture2d<half,access::write> result [[texture(0)]],
         float z=dot(d,v);
         float3 b=d*max(0.f,z)-v;
         float r=length(b)/p.light.w;
-        rgb+=p.light.rgb*(.006f*exp(-1.6f*r*r)+.0007f*exp(-.35f*r*r));
+        rgb+=p.light.rgb*(.004f*exp(-1.6f*r*r)+.00023f*exp(-.35f*r*r));
         float bound=p.center.w*1.82f+8.f;
         float h=bound*bound-dot(b,b);
         if(h>0&&z>0){
@@ -109,13 +109,15 @@ kernel void mist(texture2d<half,access::write> result [[texture(0)]],
         float4 L=float4(light.sample(linearClamp,coord));
         if(L.w<.004f)continue;
         float3 world=p-wind;
-        float3 w=warp(lut,(world+time*float3(.025f,.18f,.15f))*.115f);
-        float3 q=world+3.1f*w;
-        float rho=float(density.sample(linearClamp,coord+scale*3.1f*w).r);
+        float3 w=warp(lut,(world+time*float3(.025f,.18f,.15f))*.098f);
+        w+=.19f*warp(lut,world*.87f+w);
+        float3 q=world+5.4f*w;
+        float rho=float(density.sample(linearClamp,coord+scale*5.4f*w).r);
         float cloud=noise3(lut,q*.142f)+.54f*noise3(lut,q.yzx*.29f)+.31f*noise3(lut,q.zxy*.61f)
                    +.19f*noise3(lut,q*1.31f)+.13f*noise3(lut,q.yzx*2.64f);
-        float thick=max(.0f,.73f+cloud*2.5f);
-        rho=rho*thick+.0032f*L.w*thick*thick;
+        float thick=max(.0f,.235f+cloud*2.74f);
+        thick=thick*thick*min(2.f,thick);
+        rho=(.73f*rho+.0018f*L.w)*thick;
         float alpha=1.f-exp(-rho*step);
         rgb+=trans*alpha*L.rgb;
         trans*=1.f-alpha;
