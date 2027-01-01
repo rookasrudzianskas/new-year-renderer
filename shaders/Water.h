@@ -1,14 +1,5 @@
 #pragma once
 #include "Optics.h"
-// X, Z, arrival in seconds, relative strength.
-constant float4 hits[5]={
-    float4(-.759f,.706f,11.34f,1.f),
-    float4(.086f,1.161f,12.12f,.86f),
-    float4(.725f,1.487f,12.67f,.69f),
-    float4(1.135f,1.682f,13.04f,.55f),
-    float4(1.381f,1.792f,13.28f,.47f)
-};
-constant float2 travel=float2(.889f,.45791f);
 inline float2 waterPulse(texture2d<half> wake,float r,float t) {
     float2 st=float2(r/3.5f,t/6.f);
     float2 uv=st+(.5f-st)/float2(wake.get_width(),wake.get_height());

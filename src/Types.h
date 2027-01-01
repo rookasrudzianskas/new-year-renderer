@@ -45,3 +45,21 @@ struct Wisp {
     float4 ball; // grid position and sigma
     float4 weight;
 };
+
+#ifdef __METAL_VERSION__
+#define SCENE_DATA constant
+#else
+#define SCENE_DATA inline constexpr
+#endif
+SCENE_DATA int sx=384,sy=160,sz=352;
+SCENE_DATA float cellSize=.00162f;
+SCENE_DATA float3 splashBase={-.226f,-.015f,-.220f};
+SCENE_DATA float4 hits[5]={
+    {-.759f,.706f,11.34f,1.f},
+    {.086f,1.161f,12.12f,.86f},
+    {.725f,1.487f,12.67f,.69f},
+    {1.135f,1.682f,13.04f,.55f},
+    {1.381f,1.792f,13.28f,.47f}
+};
+SCENE_DATA float2 travel={.889f,.45791f};
+#undef SCENE_DATA

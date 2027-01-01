@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #include "Vapor.hpp"
 #include "Waves.hpp"
+#include "Spray.hpp"
 #include "Shore.hpp"
 #include <chrono>
 #include <filesystem>
@@ -50,7 +51,9 @@ struct Renderer {
     id<MTLLibrary> library;
     Texture sky,medium,accumulated,encoded,bank;
     Texture pyramid[9];
-    Texture density,light,lut,wake;
+    Texture density,light,lut,wake,foam;
+    Compute shapeWater,packWater;
+    Spray spray;
     Buffer grid;
     Compute deposit,convertGrid,illuminate,makeNoise;
     std::vector<Wisp> motes;
@@ -111,6 +114,8 @@ struct Renderer {
         grid=[device newBufferWithLength:4*nx*ny*nz options:MTLResourceStorageModePrivate];
         density=volume(nx,ny,nz,MTLPixelFormatR16Float);
         light=volume(nx/4,ny/4,nz/4,MTLPixelFormatRGBA16Float);
+        shapeWater=pipeline(@"shapeWater");packWater=pipeline(@"packWater");
+        foam=volume(sx*4,sy,sz,MTLPixelFormatR16Float);
         lut=volume(128,128,128,MTLPixelFormatRGBA8Unorm);
         Command cmd=[queue commandBuffer];
         auto c=[cmd computeCommandEncoder];
@@ -142,6 +147,25 @@ struct Renderer {
         [c dispatchThreads:MTLSizeMake(nx/4,ny/4,nz/4) threadsPerThreadgroup:MTLSizeMake(8,8,4)];
         [c endEncoding];
         run(cmd,mist,f,medium,{medium,density,light,lut},haze);
+    }
+    void splash(Command cmd,Frame& f){
+        spray.evaluate(f.pose.w);
+        f.counts.y=spray.beads.size();
+        if(!f.counts.y)return;
+        static_assert(4*sx*sy*sz<=nx*ny*nz);
+        auto b=[cmd blitCommandEncoder];
+        [b fillBuffer:grid range:NSMakeRange(0,4*sx*sy*sz*4) value:0];
+        [b endEncoding];
+        auto c=[cmd computeCommandEncoder];
+        [c setBuffer:grid offset:0 atIndex:0];
+        Buffer spraybuf=[device newBufferWithBytes:spray.beads.data() length:spray.beads.size()*sizeof(Wisp) options:MTLResourceStorageModeShared];
+        [c setBuffer:spraybuf offset:0 atIndex:1];
+        [c setComputePipelineState:shapeWater];
+        [c dispatchThreads:MTLSizeMake(32,spray.beads.size(),1) threadsPerThreadgroup:MTLSizeMake(32,4,1)];
+        [c setTexture:foam atIndex:0];
+        [c setComputePipelineState:packWater];
+        [c dispatchThreads:MTLSizeMake(sx*4,sy,sz) threadsPerThreadgroup:MTLSizeMake(8,8,4)];
+        [c endEncoding];
     }
     void ripples(){
         WakeTable tab;
@@ -237,7 +261,8 @@ struct Renderer {
             if(plumes.empty())plumes.push_back({});
             Command cmd=[queue commandBuffer];
             heavens(cmd,frame);
-            run(cmd,integrate,frame,accumulated,{sky,accumulated,bank,wake,lut});
+            splash(cmd,frame);
+            run(cmd,integrate,frame,accumulated,{sky,accumulated,bank,wake,lut,foam});
             if(i+1==opt.spp) {
                 run(cmd,average,frame,pyramid[0],{accumulated,pyramid[0]});
                 for(int l=1;l<9;l++)run(cmd,reduce,frame,pyramid[l],{pyramid[l-1],pyramid[l]});
