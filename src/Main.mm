@@ -50,7 +50,8 @@ struct Renderer {
     id<MTLCommandQueue> queue;
     id<MTLLibrary> library;
     Texture sky,medium,accumulated,encoded,bank;
-    Texture pyramid[9];
+    Texture pyramid[9],diffraction,streaks;
+    Compute anamorphic,streak;
     Texture density,light,lut,wake,foam;
     Compute shapeWater,packWater;
     Spray spray;
@@ -209,6 +210,8 @@ struct Renderer {
         accumulated=image(w,h,MTLPixelFormatRGBA32Float);
         encoded=image(w,h,MTLPixelFormatRGBA16Unorm,true);
         for(int i=0;i<9;i++)pyramid[i]=image(std::max(1,w>>i),std::max(1,h>>i));
+        diffraction=image(w/2,h/2);streaks=image(w/2,h/2);
+        anamorphic=pipeline(@"anamorphic");streak=pipeline(@"streak");
         mist=pipeline(@"mist");integrate=pipeline(@"integrate");average=pipeline(@"average");
         print=pipeline(@"printFilm");reduce=pipeline(@"reduce");diffuse=pipeline(@"diffuse");
         skyBase=graphics(@"backdropVertex",@"backdrop",false);
@@ -268,8 +271,10 @@ struct Renderer {
             if(i+1==opt.spp) {
                 run(cmd,average,frame,pyramid[0],{accumulated,pyramid[0]});
                 for(int l=1;l<9;l++)run(cmd,reduce,frame,pyramid[l],{pyramid[l-1],pyramid[l]});
+                run(cmd,anamorphic,frame,diffraction,{pyramid[1],diffraction});
+                run(cmd,streak,frame,streaks,{diffraction,streaks});
                 for(int l=7;l>0;l--)run(cmd,diffuse,frame,pyramid[l],{pyramid[l+1],pyramid[l]});
-                run(cmd,print,frame,encoded,{pyramid[0],pyramid[1],encoded});
+                run(cmd,print,frame,encoded,{pyramid[0],pyramid[1],encoded,streaks});
             }
             submit(cmd);
         }
