@@ -1,6 +1,6 @@
 CXX := xcrun clang++
 CXXFLAGS := -std=c++20 -O3 -Wall -Wextra -fobjc-arc -ffast-math
-FRAMEWORKS := -framework Metal -framework Foundation
+FRAMEWORKS := -framework Metal -framework Foundation -framework Accelerate
 BUILD := build
 .PHONY: all
 all: $(BUILD)/midnight $(BUILD)/film.metallib

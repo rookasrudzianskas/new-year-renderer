@@ -1,5 +1,5 @@
 #pragma once
-#include "Optics.h"
+#include "Water.h"
 inline float3 radiance(float3 direction, constant Frame& f, texture2d<half> sky,texture2d<half> bank,float rough=0.f) {
     float2 xy=project(direction,f);
     float2 uv=xy*.5f+.5f;
@@ -16,11 +16,35 @@ inline float3 radiance(float3 direction, constant Frame& f, texture2d<half> sky,
 kernel void integrate(texture2d<half> sky [[texture(0)]],
                       texture2d<float,access::read_write> sum [[texture(1)]],
                       texture2d<half> bank [[texture(2)]],
+                      texture2d<half> wake [[texture(3)]],
                       constant Frame& f [[buffer(0)]], uint2 tid [[thread_position_in_grid]]){
     float2 ndc=(float2(tid)+.5f+f.offset.xy)/f.size.xy*2.f-1.f;
     float3 d=skyRay(ndc,f);
-    d.y=abs(d.y);
-    float3 rgb=radiance(d,f,sky,bank);
+    float time=f.pose.w;
+    float3 rgb=0;
+    if(d.y<0.f){
+        d.y=-d.y;
+        rgb=radiance(d,f,sky,bank);
+    }else{
+        float3 incident=d*float3(1,-1,1);
+        float distance=f.size.w/max(d.y,.0001f);
+        float2 point=incident.xz*distance;
+        float3 s=0;
+        if(time>11.34f&&time<19.29f&&distance<7.f){
+            s=surface(point,time,wake);
+            point=incident.xz*((f.size.w-s.x)/d.y);
+            s=surface(point,time,wake);
+        }
+        float2 slope=s.yz+breeze(point,time,distance);
+        float3 N=normalize(float3(-slope.x,1.f,-slope.y));
+        float3 reflection=reflect(incident,N);
+        reflection.y=abs(reflection.y);
+        float cosI=abs(dot(N,incident));
+        float exposure=1.f/(.004f+fresnel(f.pose.x));
+        float spec=pow(fresnel(cosI)*exposure,.59f);
+        rgb=spec*radiance(reflection,f,sky,bank);
+        rgb+=float3(.00017f,.00057f,.00068f)*(1.f-fresnel(cosI));
+    }
     if(f.exposure.x>.5f) rgb+=sum.read(tid).rgb;
     sum.write(float4(rgb,1),tid);
 }

@@ -1,6 +1,7 @@
 #import <Metal/Metal.h>
 #import <Foundation/Foundation.h>
 #include "Vapor.hpp"
+#include "Waves.hpp"
 #include "Shore.hpp"
 #include <chrono>
 #include <filesystem>
@@ -49,7 +50,7 @@ struct Renderer {
     id<MTLLibrary> library;
     Texture sky,medium,accumulated,encoded,bank;
     Texture pyramid[9];
-    Texture density,light,lut;
+    Texture density,light,lut,wake;
     Buffer grid;
     Compute deposit,convertGrid,illuminate,makeNoise;
     std::vector<Wisp> motes;
@@ -142,6 +143,16 @@ struct Renderer {
         [c endEncoding];
         run(cmd,mist,f,medium,{medium,density,light,lut},haze);
     }
+    void ripples(){
+        WakeTable tab;
+        constexpr int w=WakeTable::width,h=WakeTable::height;
+        wake=image(w,h,MTLPixelFormatRG16Float,true);
+        std::vector<__fp16> pixels(w*h*2);
+        for(int i=0;i<w*h;i++){
+            pixels[2*i]=tab.profile[i].x;pixels[2*i+1]=tab.profile[i].y;
+        }
+        [wake replaceRegion:MTLRegionMake2D(0,0,w,h) mipmapLevel:0 withBytes:pixels.data() bytesPerRow:w*4];
+    }
     void shore(){
         int width=16384,height=1024;
         std::vector<float> pixels(width*height*4);
@@ -177,7 +188,7 @@ struct Renderer {
         print=pipeline(@"printFilm");reduce=pipeline(@"reduce");diffuse=pipeline(@"diffuse");
         skyBase=graphics(@"backdropVertex",@"backdrop",false);
         sparks=graphics(@"sparkVertex",@"spark",true);
-        shore();airspace();
+        shore();airspace();ripples();
         fprintf(stderr,"%s • %dx%d • %d samples • %d frames\n",device.name.UTF8String,w,h,opt.spp,opt.frames);
     }
     void run(Command cmd,Compute cs,const Frame& f,Texture out,std::initializer_list<Texture> textures,Buffer auxiliary=nil){
@@ -226,7 +237,7 @@ struct Renderer {
             if(plumes.empty())plumes.push_back({});
             Command cmd=[queue commandBuffer];
             heavens(cmd,frame);
-            run(cmd,integrate,frame,accumulated,{sky,accumulated,bank});
+            run(cmd,integrate,frame,accumulated,{sky,accumulated,bank,wake});
             if(i+1==opt.spp) {
                 run(cmd,average,frame,pyramid[0],{accumulated,pyramid[0]});
                 for(int l=1;l<9;l++)run(cmd,reduce,frame,pyramid[l],{pyramid[l-1],pyramid[l]});
