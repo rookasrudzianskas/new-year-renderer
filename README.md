@@ -2,6 +2,8 @@
 
 One shot on New Year’s Eve. A twenty-second film made with a custom C++20 and Metal renderer on Apple silicon.
 
+[Download the 4K film](https://raw.githubusercontent.com/rookasrudzianskas/new-year-renderer/master/film/After-Midnight.mp4) · 88.4 MB · 10-bit HEVC · 24 fps · 48 kHz stereo
+
 ![Gold sparks spread across a night sky as a white chrysanthemum opens on the left](film/frame-0027.jpg)
 
 ## Render the film
