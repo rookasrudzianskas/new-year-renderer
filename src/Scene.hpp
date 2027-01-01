@@ -89,7 +89,7 @@ inline std::vector<Shell> choreography(){
         {1.78f,skyPoint(.54f,-.29f,175),Dahlia,98,35,2.09f,cherry,honey},
         {2.92f,skyPoint(-.082f,-.07f,123),Kamuro,192,60,4.35f,honey,copper},
         {4.65f,skyPoint(-.65f,.29f,193),Strobe,145,38,2.01f,celadon,silver},
-        {4.82f,skyPoint(.60f,.18f,162),Strobe,154,40,2.18f,celadon,silver},
+        {4.82f,skyPoint(.60f,.18f,162),Strobe,129,47,2.18f,celadon,silver},
         {5.57f,skyPoint(.22f,-.21f,155),Crown,146,52,2.95f,lilac,copper},
         {6.37f,skyPoint(-.27f,.03f,142),Brocade,171,55,3.78f,champagne,honey},
         {7.86f,skyPoint(.53f,-.21f,156),Peony,125,39,2.18f,cherry,ruby},
@@ -100,8 +100,11 @@ inline std::vector<Shell> choreography(){
         {13.68f,skyPoint(-.32f,.16f,169,37*rad),Crown,160,52,3.18f,honey,champagne},
         {14.51f,skyPoint(.42f,-.05f,190,20.5f*rad),Dahlia,123,40,2.7f,cherry,honey},
         {15.60f,skyPoint(-.092f,0,222,13.4f*rad),Kamuro,154,38,4.34f,champagne,honey},
-        {16.32f,skyPoint(-.53f,0,246,11*rad),Peony,114,31,2.25f,cherry,honey},
-        {16.48f,skyPoint(.6f,0,240,10.8f*rad),Brocade,92,32,2.8f,champagne,copper},
-        {17.68f,skyPoint(.23f,0,255,11.1f*rad),Crown,136,35,2.56f,honey,champagne}
+        {16.32f,skyPoint(-.53f,0,246,11*rad),Peony,126,37,2.40f,cherry,honey},
+        {16.48f,skyPoint(.6f,0,240,10.8f*rad),Brocade,101,32,2.8f,champagne,copper},
+        {17.68f,skyPoint(.23f,0,255,11.1f*rad),Crown,136,35,2.56f,honey,champagne},
+        {15.31f,skyPoint(-.73f,0,302,8.1f*rad),Dahlia,58,14,1.73f,honey,ruby},
+        {16.71f,skyPoint(.324f,0,312,6.6f*rad),Peony,57,14,1.32f,ruby,honey},
+        {16.94f,skyPoint(.441f,0,303,7.3f*rad),Strobe,43,12,1.27f,silver,honey}
     };
 }

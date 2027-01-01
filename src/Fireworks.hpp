@@ -70,12 +70,41 @@ struct Display {
         for(size_t j=0;j<shells.size();++j){
             const auto& s=shells[j];
             float age=time-s.time;
+            if(j>=17&&j<21&&age>=-1.42f&&age<.57f){
+                // Incandescent lift composition, seen both above and below
+                // the far bank as the camera tilts through the horizon.
+                float duration=j==20?1.27f:1.04f;
+                float u=(age+duration)/duration;
+                float3 base=s.p;
+                base.y=3.f;
+                base.x+=j%2?7.f:-7.f;
+                auto ascend=[&](float v){
+                    float3 p=base+(s.p-base)*(v*(1.38f-.38f*v));
+                    p.x+=.26f*sinf(v*9.f)*sinf(kPi*v);
+                    return p;
+                };
+                if(u>0&&u<1)stroke(ascend(u),ascend(std::max(0.f,u-.036f)),.86f,champagne*8.f,.20f,.016f);
+                Random rand{uint32_t(j)*373u+189};
+                for(int n=0;n<266;n++){
+                    float v=(n+rand.u())/266.f;
+                    float t=(u-v)*duration;
+                    float cool=t/rand.r(.13f,.54f);
+                    float3 vel=rand.sphere()*rand.r(.06f,.94f);
+                    float radius=rand.r(.25f,.76f);
+                    float b=rand.r(.45f,3.8f);
+                    if(cool<0||cool>1)continue;
+                    float3 p=ascend(v)+vel*t+float3{.0f,-1.7f*t*t,.0f};
+                    stroke(p,p+vel*.034f,radius,(honey*(1-cool)+copper*cool)*b*(1-cool),.45f);
+                }
+            }
             if(age<-.03f||age>10.5f) continue;
             float d=simd_length(s.p), scale=std::clamp(145.f/d,.45f,1.32f);
             float flash=expf(-std::abs(age)*13.f)*smooth(-.03f,0.f,age);
             float b=sat((age+.04f)/s.duration);
             float3 blastColor=s.hot*.52f+champagne*.48f;
             float3 glow=(s.hot*(1-b)+s.end*b)*smooth(1.f,.32f,b);
+            if(s.kind==Peony||s.kind==Strobe)glow*=1.38f;
+            if(j>=21){flash*=.15f;glow*=.31f;}
             float size=s.radius*damp(std::max(age,.0f),1.35f)*1.35f;
             float3 source=s.p+float3{1.14f,.38f,.04f}*age;
             fog.push_back({v4(source,size*.76f+5.f+age*1.1f),v4(s.p,age),
@@ -145,7 +174,22 @@ struct Display {
                         }
                     }
                 }
-                if(!a.sprays) continue;
+                if(!a.sprays) {
+                    if(!a.inner&&t<a.life+.34f) {
+                        // Faint delayed flecks trail the colored points.
+                        for(int n=int(t*98.f);n>=0&&n>int(t*98.f)-34;n--){
+                            Random q{a.seed+uint32_t(n)*23770471u};
+                            float born=(n+q.u())/98.f;
+                            float u=(t-born)/q.r(.067f,.345f);
+                            if(u<0||u>1||born>a.life)continue;
+                            float3 c=q.chance(.26f)?honey:sp;
+                            float3 e=s.p+flight(a,born)+q.sphere()*(.32f*u);
+                            float power=q.r(.11f,1.67f)*smooth(1.f,.61f,born/a.life)*a.mass;
+                            stroke(e,e,q.r(.38f,.71f)*scale,c*(power*(1-u)));
+                        }
+                    }
+                    continue;
+                }
                 float persistence=s.kind==Kamuro?1.86f:(s.kind==Brocade?1.42f:(s.kind==Palm?1.71f:.77f));
                 const int hz=s.kind==Palm?549:(s.kind==Kamuro?263:187);
                 int first=std::max(0,int((t-persistence)*hz));
