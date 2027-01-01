@@ -35,6 +35,8 @@ def scene_id():
     digest = hashlib.sha256()
     for folder in ("src", "shaders"):
         for path in sorted((ROOT / folder).glob("*")):
+            if path.name.startswith("._"):
+                continue
             if path.suffix in {".hpp", ".mm", ".h", ".metal"}:
                 digest.update(path.read_bytes())
     return digest.hexdigest()[:10]
