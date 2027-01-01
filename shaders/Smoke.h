@@ -41,7 +41,7 @@ kernel void illuminate(texture3d<half,access::write> light [[texture(0)]],
                        constant Frame& f [[buffer(0)]],constant Plume* plumes [[buffer(1)]],
                        uint3 tid [[thread_position_in_grid]]){
     float3 pos=(float3(tid)+.5f)*(spacing*4.f)-origin();
-    float3 sum=float3(.003f,.005f,.0115f);
+    float3 sum=float3(.0032f,.007f,.0145f);
     float envelope=0;
     for(uint i=0;i<f.counts.x;i++){
         Plume p=plumes[i];
@@ -89,7 +89,7 @@ kernel void mist(texture2d<half,access::write> result [[texture(0)]],
         float z=dot(d,v);
         float3 b=d*max(0.f,z)-v;
         float r=length(b)/p.light.w;
-        rgb+=p.light.rgb*(.004f*exp(-1.6f*r*r)+.00023f*exp(-.35f*r*r));
+        rgb+=p.light.rgb*(.006f*exp(-1.6f*r*r)+.00023f*exp(-.35f*r*r));
         float bound=p.center.w*1.82f+8.f;
         float h=bound*bound-dot(b,b);
         if(h>0&&z>0){
@@ -117,7 +117,7 @@ kernel void mist(texture2d<half,access::write> result [[texture(0)]],
                    +.19f*noise3(lut,q*1.31f)+.13f*noise3(lut,q.yzx*2.64f);
         float thick=max(.0f,.235f+cloud*2.74f);
         thick=thick*thick*min(2.f,thick);
-        rho=(.73f*rho+.0018f*L.w)*thick;
+        rho=(.73f*rho+.0022f*L.w)*thick;
         float alpha=1.f-exp(-rho*step);
         rgb+=trans*alpha*L.rgb;
         trans*=1.f-alpha;

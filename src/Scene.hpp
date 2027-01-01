@@ -39,13 +39,13 @@ struct Random {
 inline float pitch(float t) {
     float tilt=sat((t-11.52f)/6.92f);
     tilt=tilt*tilt*tilt*(10+tilt*(-15+6*tilt));
-    return rad*(52.35f-.068f*t+.12f*sinf(.84f*t)-46.25f*tilt);
+    return rad*(52.35f-.068f*t+.12f*sinf(.84f*t)-49.05f*tilt);
 }
 inline Frame camera(float t,int width,int height,int sample,int samples,float shutter,uint32_t seed) {
     float theta=pitch(t);
     Random rng{seed};
     Frame f{};
-    f.pose={sinf(theta),cosf(theta),tanF,t};
+    f.pose={sinf(theta),cosf(theta),tanF*(1.f+.059f*smooth(14.f,18.86f,t)),t};
     f.size={float(width),float(height),guard,eye};
     f.exposure={float(sample),float(samples),shutter,rng.u()};
     f.offset={samples==1 ? 0.f:rng.r(-.5f,.5f),samples==1 ? 0.f:rng.r(-.5f,.5f),0,0};
@@ -65,31 +65,31 @@ struct Shell {
     float radius, duration;
     float3 hot, end;
 };
-constexpr float3 honey={1,.53f,.16f}, champagne={1,.79f,.50f}, copper={1,.26f,.052f};
-constexpr float3 ruby={1,.031f,.062f}, cherry={1,.108f,.13f}, blue={.17f,.38f,1};
+constexpr float3 honey={1,.435f,.096f}, champagne={1,.71f,.361f}, copper={1,.208f,.027f};
+constexpr float3 ruby={1,.016f,.048f}, cherry={1,.062f,.084f}, blue={.17f,.38f,1};
 constexpr float3 silver={.83f,.94f,1}, celadon={.16f,1,.64f}, lilac={.59f,.27f,1};
 inline std::vector<Shell> choreography(){
     return {
-        {-1.85f,skyPoint(-.57f,-.48f,153),Kamuro,103,54,3.8f,honey,copper},
-        {-.55f,skyPoint(.41f,-.06f,155),Brocade,149,50,3.85f,champagne,honey},
-        {.55f,skyPoint(-.32f,.11f,133),Crown,168,42,2.50f,champagne,honey},
-        {1.48f,skyPoint(.275f,.27f,153),Peony,159,36,2.04f,ruby,champagne},
+        {-1.85f,skyPoint(-.57f,-.40f,139),Kamuro,114,54,3.5f,honey,copper},
+        {-.55f,skyPoint(.37f,-.04f,128),Brocade,165,55,3.35f,champagne,honey},
+        {.55f,skyPoint(-.32f,.11f,133),Crown,188,51,2.50f,champagne,honey},
+        {1.48f,skyPoint(.275f,.27f,153),Peony,169,42,2.04f,ruby,champagne},
         {1.78f,skyPoint(.54f,-.29f,175),Dahlia,98,35,2.09f,cherry,honey},
         {2.92f,skyPoint(-.082f,-.07f,123),Kamuro,192,60,4.35f,honey,copper},
-        {4.65f,skyPoint(-.65f,.29f,193),Strobe,86,34,2.01f,celadon,silver},
-        {4.82f,skyPoint(.60f,.18f,162),Strobe,91,36,2.18f,celadon,silver},
-        {5.57f,skyPoint(.22f,-.21f,155),Crown,138,42,2.45f,champagne,copper},
-        {6.37f,skyPoint(-.27f,.03f,142),Brocade,147,51,3.78f,champagne,honey},
+        {4.65f,skyPoint(-.65f,.29f,193),Strobe,145,38,2.01f,celadon,silver},
+        {4.82f,skyPoint(.60f,.18f,162),Strobe,154,40,2.18f,celadon,silver},
+        {5.57f,skyPoint(.22f,-.21f,155),Crown,146,52,2.95f,lilac,copper},
+        {6.37f,skyPoint(-.27f,.03f,142),Brocade,171,55,3.78f,champagne,honey},
         {7.86f,skyPoint(.53f,-.21f,156),Peony,125,39,2.18f,cherry,ruby},
         {8.13f,skyPoint(-.57f,.27f,170),Peony,119,38,2.3f,ruby,cherry},
-        {8.92f,skyPoint(.09f,-.04f,124),Kamuro,222,58,4.72f,champagne,honey},
-        {9.18f,skyPoint(-.30f,-.38f,178),Palm,68,35,3.12f,honey,copper},
-        {9.40f,skyPoint(.38f,.37f,169),Palm,71,35,3.20f,honey,copper},
-        {13.68f,skyPoint(-.32f,-.06f,179,34*rad),Crown,160,52,3.18f,honey,champagne},
+        {8.92f,skyPoint(.09f,-.04f,124),Kamuro,228,60,5.68f,champagne,honey},
+        {9.18f,skyPoint(-.364f,-.18f,162),Palm,37,44,4.64f,champagne,copper},
+        {9.40f,skyPoint(.38f,.42f,169),Brocade,123,46,5.64f,honey,champagne},
+        {13.68f,skyPoint(-.32f,.16f,169,37*rad),Crown,160,52,3.18f,honey,champagne},
         {14.51f,skyPoint(.42f,-.05f,190,20.5f*rad),Dahlia,123,40,2.7f,cherry,honey},
-        {15.60f,skyPoint(-.05f,0,222,14.4f*rad),Kamuro,167,42,4.20f,champagne,honey},
+        {15.60f,skyPoint(-.092f,0,222,13.4f*rad),Kamuro,154,38,4.34f,champagne,honey},
         {16.32f,skyPoint(-.53f,0,246,11*rad),Peony,114,31,2.25f,cherry,honey},
         {16.48f,skyPoint(.6f,0,240,10.8f*rad),Brocade,92,32,2.8f,champagne,copper},
-        {17.68f,skyPoint(.18f,0,276,9.3f*rad),Crown,128,27,2.15f,honey,champagne}
+        {17.68f,skyPoint(.23f,0,255,11.1f*rad),Crown,136,35,2.56f,honey,champagne}
     };
 }
