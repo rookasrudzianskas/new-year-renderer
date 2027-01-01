@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <vector>
 
-constexpr float pi = 3.14159265359f;
-constexpr float rad = pi / 180.f;
+constexpr float kPi = 3.14159265359f;
+constexpr float rad = kPi / 180.f;
 constexpr float aspect = 16.f/9.f;
 constexpr float tanF = 0.81f;
 constexpr float guard = 1.38f;
@@ -31,7 +31,7 @@ struct Random {
     float r(float a,float b){return a+(b-a)*u();}
     bool chance(float p){return u()<p;}
     float3 sphere(){
-        float z=r(-1,1), a=r(0,2*pi), f=sqrtf(1-z*z);
+        float z=r(-1,1), a=r(0,2*kPi), f=sqrtf(1-z*z);
         return {f*cosf(a),z,f*sinf(a)};
     }
 };
