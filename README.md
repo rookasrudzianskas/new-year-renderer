@@ -2,6 +2,8 @@
 
 One shot on New Year’s Eve. A twenty-second film made with a custom C++20 and Metal renderer on Apple silicon.
 
+![Gold sparks spread across a night sky as a white chrysanthemum opens on the left](film/frame-0027.jpg)
+
 ## Render the film
 
 The renderer runs on a Mac with Metal 3.1, Xcode with the Metal toolchain, Python 3, FFmpeg and FFprobe. The FFmpeg build needs libx264 for the preview and libx265 for the master. The program runs offscreen.
