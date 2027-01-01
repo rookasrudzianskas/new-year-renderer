@@ -38,6 +38,7 @@ kernel void makeNoise(texture3d<half,access::write> noise [[texture(0)]],uint3 t
     noise.write(half4(hash(idx),hash(idx+7937),hash(idx+5523),hash(idx+7137861)),tid);
 }
 kernel void illuminate(texture3d<half,access::write> light [[texture(0)]],
+                       texture3d<half> smoke [[texture(1)]],
                        constant Frame& f [[buffer(0)]],constant Plume* plumes [[buffer(1)]],
                        uint3 tid [[thread_position_in_grid]]){
     float3 pos=(float3(tid)+.5f)*(spacing*4.f)-origin();
@@ -51,7 +52,17 @@ kernel void illuminate(texture3d<half,access::write> light [[texture(0)]],
         float a=p.light.w;
         float g=1.f/(1.f+(r*r)/(a*a));
         float hot=exp(-abs(r-p.scatter.w)/max(3.f,a*.29f));
-        sum+=p.light.rgb*(g*g*.26f+hot*.28f+4.f*p.scatter.y/(1.f+.016f*r*r));
+        // Visibility to the break charge along a short shadow ray.
+        float energy=g*g*.27f+hot*.31f+4.8f*p.scatter.y/(1.f+.016f*r*r);
+        if(energy>.004f&&p.source.w<6.8f) {
+            float tau=0.f;
+            for(int j=0;j<8;j++){
+                float3 sample=mix(pos,p.source.xyz,(float(j)+.5f)*.104f);
+                tau+=float(smoke.sample(linearClamp,(sample+origin())/(gridSize()*spacing)).x);
+            }
+            float visibility=exp(-tau*min(8.f,.104f*r));
+            sum+=p.light.rgb*energy*mix(.51f,1.f,visibility);
+        }
         float falloff=r/p.center.w;
         envelope+=p.scatter.x*exp(-1.35f*falloff*falloff)*fade(.0f,.48f,age);
     }

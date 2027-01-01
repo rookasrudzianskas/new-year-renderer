@@ -143,6 +143,7 @@ struct Renderer {
         [c setBytes:&f length:sizeof f atIndex:0];
         [c setBuffer:haze offset:0 atIndex:1];
         [c setTexture:light atIndex:0];
+        [c setTexture:density atIndex:1];
         [c setComputePipelineState:illuminate];
         [c dispatchThreads:MTLSizeMake(nx/4,ny/4,nz/4) threadsPerThreadgroup:MTLSizeMake(8,8,4)];
         [c endEncoding];
@@ -235,6 +236,7 @@ struct Renderer {
         auto r=[cmd renderCommandEncoderWithDescriptor:rp];
         [r setRenderPipelineState:skyBase];
         [r setFragmentTexture:medium atIndex:0];
+        [r setFragmentTexture:lut atIndex:1];
         [r setFragmentBytes:&f length:sizeof f atIndex:0];
         [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         if(!lines.empty()){

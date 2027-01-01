@@ -10,7 +10,8 @@ inline float3 radiance(float3 direction, constant Frame& f, texture2d<half> sky,
         float2 at=float2(.5f+atan2(direction.x,direction.z)/2.5f,asin(direction.y)/.15625f);
         constexpr sampler mip(filter::linear,mip_filter::linear,address::clamp_to_edge);
         float4 forest=float4(bank.sample(mip,at,level(max(0.f,log2(8400.f/f.size.x)+rough))));
-        color=color*(1-forest.w)+forest.xyz;
+        float lamp=smoothstep(.011f,.051f,forest.r);
+        color=color*(1-forest.w)+forest.xyz*(1.f+.58f*lamp);
     }
     return color;
 }
