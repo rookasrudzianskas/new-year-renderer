@@ -17,6 +17,7 @@ struct Frame {
     float4 size;      // film width, height, sky guard factor, eye height
     float4 exposure;  // sample number, sample count, shutter (s), per-sample seed
     float4 offset;    // principal point jitter (pixels), tilt of horizon, flash
+    float4 lens;      // aperture sample (m), focus distance, pan angle
     uint4 counts;
 };
 

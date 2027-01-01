@@ -48,7 +48,19 @@ inline Frame camera(float t,int width,int height,int sample,int samples,float sh
     f.pose={sinf(theta),cosf(theta),tanF*(1.f+.059f*smooth(14.f,18.86f,t)),t};
     f.size={float(width),float(height),guard,eye};
     f.exposure={float(sample),float(samples),shutter,rng.u()};
-    f.offset={samples==1 ? 0.f:rng.r(-.5f,.5f),samples==1 ? 0.f:rng.r(-.5f,.5f),0,0};
+    // A low-discrepancy pupil sequence with slightly oval defocus. The
+    // focus mark follows the stone, then pulls back out across the lake.
+    auto fract=[](float x){return x-floorf(x);};
+    float u=fract(.5f+sample*.7548776662f),v=fract(.5f+sample*.5698402910f);
+    float angle=2*kPi*v;
+    float radius=samples==1?0.f:.0074f*sqrtf(u)*(1.f-.014f*cosf(angle*9.f));
+    float pull=smooth(10.85f,11.54f,t)*smooth(15.27f,13.07f,t);
+    float mark=1.746f+.68f*smooth(11.45f,13.29f,t);
+    float focus=1.f/(pull/mark+(1.f-pull)/158.f);
+    float roll=rad*(.11f*sinf(.61f*t)+.079f*cosf(.33f*t))*smooth(17.5f,14.f,t);
+    float pan=rad*(.82f*sinf(.31f*t-.81f)+.10f*sinf(.91f*t));
+    f.offset={samples==1 ? 0.f:rng.r(-.5f,.5f),samples==1 ? 0.f:rng.r(-.5f,.5f),roll,0};
+    f.lens={radius*.83f*cosf(angle),radius*1.14f*sinf(angle),focus,pan};
     return f;
 }
 inline float3 skyPoint(float x,float y,float distance,float angle=52*rad) {

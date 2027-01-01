@@ -38,20 +38,28 @@ kernel void integrate(texture2d<half> sky [[texture(0)]],
                       texture3d<half> foam [[texture(5)]],
                       constant Frame& f [[buffer(0)]], uint2 tid [[thread_position_in_grid]]){
     float2 ndc=(float2(tid)+.5f+f.offset.xy)/f.size.xy*2.f-1.f;
-    float3 d=skyRay(ndc,f);
+    float2 gate=float2(ndc.x,ndc.y*f.size.y/f.size.x);
+    gate*=f.pose.z*(1.f-.012f*dot(gate,gate));
+    gate+=float2(-gate.y,gate.x)*f.offset.z;
+    gate+=float2(f.lens.w,0);
+    float3 right=float3(1,0,0),down=float3(0,-f.pose.y,-f.pose.x);
+    float3 axis=float3(0,-f.pose.x,f.pose.y);
+    float3 pupil=f.lens.x*right+f.lens.y*down;
+    float3 originRay=float3(0,f.size.w,0)+pupil;
+    float3 incident=normalize(axis+gate.x*right+gate.y*down-pupil/f.lens.z);
+    float3 d=incident*float3(1,-1,1);
     float time=f.pose.w;
     float3 rgb=0;
     if(d.y<0.f){
         d.y=-d.y;
         rgb=radiance(d,f,sky,bank);
     }else{
-        float3 incident=d*float3(1,-1,1);
-        float distance=f.size.w/max(d.y,.0001f);
-        float2 point=incident.xz*distance;
+        float distance=originRay.y/max(d.y,.0001f);
+        float2 point=originRay.xz+incident.xz*distance;
         float3 s=0;
         if(time>11.34f&&time<19.29f&&distance<7.f){
             s=surface(point,time,wake);
-            point=incident.xz*((f.size.w-s.x)/d.y);
+            point=originRay.xz+incident.xz*((originRay.y-s.x)/d.y);
             s=surface(point,time,wake);
         }
         float2 slope=s.yz+breeze(point,time,distance);
@@ -62,8 +70,14 @@ kernel void integrate(texture2d<half> sky [[texture(0)]],
         float exposure=1.f/(.004f+fresnel(f.pose.x));
         float spec=pow(fresnel(cosI)*exposure,.59f);
         rgb=spec*radiance(reflection,f,sky,bank);
+        // Glancing sky light and refraction on steep, close ripple faces.
+        float2 gradient=s.yz;
+        float slope2=dot(gradient,gradient);
+        float catching=slope2/(slope2+.0041f);
+        float ice=saturate(.49f+dot(gradient,float2(-3.3f,4.36f)));
+        float glints=pow(saturate(6.7f*dot(gradient,float2(.78f,-.6258f))),4.f);
+        rgb+=catching*(float3(.009f,.019f,.031f)*ice+float3(.021f,.011f,.004f)*glints);
         if(time>10.9f&&time<14.50f){
-            float3 originRay=float3(0,f.size.w,0);
             float3 waterPosition=float3(point.x,s.x,point.y);
             float4 mirror=stone(waterPosition,reflection,1.f,time,lut);
             float4 direct=stone(originRay,incident,distance-s.x/d.y,time,lut);
