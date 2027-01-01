@@ -61,6 +61,7 @@ kernel void integrate(texture2d<half> sky [[texture(0)]],
             s=surface(point,time,wake);
             point=originRay.xz+incident.xz*((originRay.y-s.x)/d.y);
             s=surface(point,time,wake);
+            if(time<15.0f)s.yz+=reentry(point,f);
         }
         float2 slope=s.yz+breeze(point,time,distance);
         float3 N=normalize(float3(-slope.x,1.f,-slope.y));

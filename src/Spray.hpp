@@ -16,8 +16,8 @@ struct Spray {
         float width=std::max(radius/cellSize,.71f);
         beads.push_back({v4(grid,width),{weight,float(index%4),0,0}});
     }
-    void impact(int i,float age){
-        if(age<0||age>1.17f)return;
+    void impact(int i,float age,Frame& frame){
+        if(age<0||age>1.72f)return;
         Random rnd{uint32_t(i)*83231u+60321u};
         float energy=sqrtf(hits[i].w);
         const float gravity=1.86f;
@@ -60,6 +60,18 @@ struct Spray {
                 float t=age-born-.015f*u;
                 float3 v=velocity*(1-.39f*u)+rnd.sphere()*rnd.r(.001f,.024f);
                 float radius=size*rnd.r(.44f,1.15f)*(k==0?1.39f:1.f);
+                if(k==0&&j%3==0){
+                    // Solve for the time at which this tip falls back into the lake.
+                    float duration=2.f*v.y/gravity;
+                    for(int step=0;step<4;step++) {
+                        float y=v.y*damp(duration,.66f)-.5f*gravity*duration*duration;
+                        float slope=v.y*expf(-.66f*duration)-gravity*duration;
+                        duration-=y/slope;
+                    }
+                    float3 landing=foot+v*damp(duration,.66f);
+                    frame.secondary[i][j/3]={hits[i].x+landing.x,hits[i].y+landing.z,
+                        hits[i].z+born+duration,std::min(1.1f,radius*226.f)};
+                }
                 if(t<0)continue;
                 float3 pos=foot+v*damp(t,.66f)+down*t*t;
                 emit(i,pos,radius);
@@ -81,8 +93,8 @@ struct Spray {
             if(t>0)emit(i,pos,.0048f+.002f*sinf(j*.24f));
         }
     }
-    void evaluate(float time){
+    void evaluate(Frame& frame){
         beads.clear();
-        for(int i=0;i<5;i++)impact(i,time-hits[i].z);
+        for(int i=0;i<5;i++)impact(i,frame.pose.w-hits[i].z,frame);
     }
 };

@@ -24,6 +24,27 @@ inline float3 surface(float2 p,float time,texture2d<half> wake) {
     }
     return field;
 }
+// Secondary capillary waves generated where the tips touch down again.
+inline float2 reentry(float2 p,constant Frame& f) {
+    float2 g=0;
+    for(int i=0;i<5;i++){
+        float age=f.pose.w-hits[i].z;
+        if(age<.08f||age>1.72f||distance(p,hits[i].xy)>.55f)continue;
+        for(int j=0;j<18;j++){
+            float4 touch=f.secondary[i][j];
+            float t=f.pose.w-touch.z;
+            if(t<0||t>.94f)continue;
+            float2 delta=p-touch.xy;
+            float r=length(delta);
+            float a=r-.217f*t;
+            float sigma=.006f+.036f*t;
+            if(abs(a)>sigma*2.7f)continue;
+            float envelope=fade(0.f,.04f,t)*fade(.94f,.13f,t)*exp(-a*a/(sigma*sigma));
+            g+=delta/max(.002f,r)*(.027f*touch.w*envelope*sin(240.f*a));
+        }
+    }
+    return g;
+}
 // A sheltered pocket close to camera is nearly still. Farther offshore
 // a light breeze makes short, predominantly cross-frame wavefronts.
 inline float2 breeze(float2 p,float time,float distance){

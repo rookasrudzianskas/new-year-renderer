@@ -19,6 +19,7 @@ struct Frame {
     float4 offset;    // principal point jitter (pixels), tilt of horizon, flash
     float4 lens;      // aperture sample (m), focus distance, pan angle
     uint4 counts;
+    float4 secondary[5][18]; // landing x, z, time and speed of returning drops
 };
 
 struct Stroke {

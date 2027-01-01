@@ -149,7 +149,7 @@ struct Renderer {
         run(cmd,mist,f,medium,{medium,density,light,lut},haze);
     }
     void splash(Command cmd,Frame& f){
-        spray.evaluate(f.pose.w);
+        spray.evaluate(f);
         f.counts.y=spray.beads.size();
         if(!f.counts.y)return;
         static_assert(4*sx*sy*sz<=nx*ny*nz);
