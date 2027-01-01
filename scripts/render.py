@@ -87,22 +87,43 @@ def validate(master):
     run(["ffmpeg", "-v", "error", "-xerror", "-i", master, "-f", "null", "-"])
 
 
-def finish(paths, dest, crf):
-    listing = paths[0].parent / "shots.ffconcat"
+def encode_section(paths, dest, crf):
+    listing = dest.with_suffix(".ffconcat")
     listing.write_text("ffconcat version 1.0\n" + "".join(
         f"file {path.name}\nduration {CHUNK / FPS:.6f}\n" for path in paths
+    ))
+    temp = dest.with_suffix(".encoding.mp4")
+    run(["ffmpeg", "-y", "-v", "error", "-xerror", "-stats", "-f", "concat",
+         "-safe", "1", "-i", listing, "-an", *video_args(crf), "-movflags", "+faststart", temp])
+    if frames(temp) != len(paths) * CHUNK:
+        raise RuntimeError("Incomplete section")
+    run(["ffmpeg", "-v", "error", "-xerror", "-i", temp, "-f", "null", "-"])
+    temp.replace(dest)
+    print(f"Verified {dest.name}", flush=True)
+
+
+def video_args(crf):
+    return [
+        "-vf", "settb=1/24,setpts=N,scale=flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p10le,"
+        "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+        "-c:v", "libx265", "-preset", "medium", "-crf", str(crf), "-tag:v", "hvc1",
+        "-x265-params", "log-level=error:keyint=48:aq-mode=2:aq-strength=0.68:psy-rd=1.56:psy-rdoq=1.25:sao=0:vbv-maxrate=35500:vbv-bufsize=48000:"
+        "colorprim=bt709:transfer=bt709:colormatrix=bt709",
+        "-r", str(FPS), *grade_args(),
+    ]
+
+
+def finish(paths, dest):
+    listing = paths[0].parent / "shots.ffconcat"
+    listing.write_text("ffconcat version 1.0\n" + "".join(
+        f"file {path.name}\n" for path in paths
     ))
     dest.parent.mkdir(parents=True, exist_ok=True)
     temp = dest.with_suffix(".encoding.mp4")
     run([
         "ffmpeg", "-y", "-v", "warning", "-stats", "-f", "concat", "-safe", "1",
         "-i", listing, "-i", "audio/midnight.flac", "-map", "0:v", "-map", "1:a",
-        "-vf", "settb=1/24,setpts=N,scale=flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p10le,"
-        "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
-        "-c:v", "libx265", "-preset", "medium", "-crf", str(crf), "-tag:v", "hvc1",
-        "-x265-params", "log-level=error:keyint=48:aq-mode=2:aq-strength=0.68:psy-rd=1.56:psy-rdoq=1.25:sao=0:vbv-maxrate=35500:vbv-bufsize=48000:"
-        "colorprim=bt709:transfer=bt709:colormatrix=bt709",
-        "-r", str(FPS), *grade_args(), "-c:a", "aac", "-b:a", "320k", "-ar", "48000",
+        "-c:v", "copy", "-tag:v", "hvc1", "-c:a", "aac", "-b:a", "320k", "-ar", "48000",
         "-movflags", "+faststart", "-t", "20", "-metadata", "title=After Midnight", temp
     ])
     validate(temp)
@@ -118,6 +139,8 @@ def main():
     parser.add_argument("--section", choices=["sky", "skip", "lake", "all"], default="all",
                         help="render selected frames only, or all sections and the final MP4")
     parser.add_argument("--crf", type=float, default=15)
+    parser.add_argument("--compact", action="store_true",
+                        help="remove lossless chunks after each encoded section passes a decode test")
     parser.add_argument("--output", type=Path, default=OUT / "After-Midnight.mp4")
     args = parser.parse_args()
     spp = list(map(int, args.spp.split(",")))
@@ -130,17 +153,27 @@ def main():
     run(["make", "-j2"])
     master = OUT / f"master-{args.width}-{scene_id()}"
     master.mkdir(exist_ok=True, parents=True)
-    paths = []
-    for first in range(0, N, CHUNK):
-        index = 0 if first < 11 * FPS else (1 if first < 15 * FPS else 2)
-        section = ["sky", "skip", "lake"][index]
-        if args.section not in ("all", section):
+    encoded = []
+    sections = (("sky", 0, 264), ("skip", 264, 360), ("lake", 360, N))
+    for (name, start, end), samples in zip(sections, spp):
+        if args.section not in ("all", name):
             continue
-        path = master / f"shot-{first:04d}-{spp[index]}.mkv"
-        render_chunk(first, args.width, spp[index], path)
-        paths.append(path)
+        dest = master / f"{name}-{samples}-{args.crf:g}.mp4"
+        if dest.exists() and frames(dest) == end - start:
+            print(f"Using {dest.name}", flush=True)
+        else:
+            paths = []
+            for first in range(start, end, CHUNK):
+                path = master / f"shot-{first:04d}-{samples}.mkv"
+                render_chunk(first, args.width, samples, path)
+                paths.append(path)
+            encode_section(paths, dest, args.crf)
+            if args.compact:
+                for path in paths:
+                    path.unlink()
+        encoded.append(dest)
     if args.section == "all":
-        finish(paths, args.output.resolve(), args.crf)
+        finish(encoded, args.output.resolve())
 
 
 if __name__ == "__main__":

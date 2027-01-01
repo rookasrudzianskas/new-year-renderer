@@ -20,7 +20,7 @@ For the 3840 × 2160 master, run
 caffeinate -i python3 scripts/render.py
 ```
 
-The result is `renders/After-Midnight.mp4`, a 24 fps, 10-bit HEVC film with 48 kHz stereo AAC. The script saves twelve frames at a time in lossless FFV1 files. Repeating the same command resumes at the first missing section. Reserve several gigabytes for this cache. The encoder checks the frame count, duration and color tags, then decodes the finished file before replacing the output.
+The result is `renders/After-Midnight.mp4`, a 24 fps, 10-bit HEVC film with 48 kHz stereo AAC. The script saves twelve frames at a time in lossless FFV1 files. Repeating the same command resumes at the first missing section. Reserve several gigabytes for this cache. Add `--compact` to remove temporary FFV1 files after each section passes a full decode check. The three sections are joined without re-encoding and share a single continuous sound mix. The encoder checks the frame count, duration and color tags, then decodes the finished file before replacing the output.
 
 To render a single frame, pipe the finished RGBA64LE pixels to FFmpeg.
 
