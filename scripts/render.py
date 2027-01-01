@@ -2,6 +2,7 @@
 """Build a continuous 20 s master from independently resumable 12-frame jobs."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import subprocess as sp
@@ -67,6 +68,25 @@ def render_chunk(first, width, spp, path):
     print(f"Saved {path.name} in {time.monotonic() - start:.1f} s", flush=True)
 
 
+def validate(master):
+    info = json.loads(sp.check_output([
+        "ffprobe", "-v", "error", "-show_streams", "-of", "json", master
+    ]))
+    video, audio = info["streams"]
+    for stream in (video, audio):
+        if abs(float(stream["duration"]) - 20) > .0001:
+            raise RuntimeError(f"Unexpected {stream['codec_type']} duration")
+    if video["pix_fmt"] != "yuv420p10le" or video["codec_tag_string"] != "hvc1":
+        raise RuntimeError("Unexpected video format")
+    if any(video.get(key) != "bt709" for key in ("color_space", "color_transfer", "color_primaries")):
+        raise RuntimeError("Incomplete Rec. 709 metadata")
+    if frames(master) != N or video["avg_frame_rate"] != "24/1":
+        raise RuntimeError("Expected 480 frames at 24 fps")
+    if audio["channels"] != 2 or audio["sample_rate"] != "48000" or audio["codec_name"] != "aac":
+        raise RuntimeError("Expected a 48 kHz stereo AAC track")
+    run(["ffmpeg", "-v", "error", "-xerror", "-i", master, "-f", "null", "-"])
+
+
 def finish(paths, dest, crf):
     listing = paths[0].parent / "shots.ffconcat"
     listing.write_text("ffconcat version 1.0\n" + "".join(
@@ -77,14 +97,15 @@ def finish(paths, dest, crf):
     run([
         "ffmpeg", "-y", "-v", "warning", "-stats", "-f", "concat", "-safe", "1",
         "-i", listing, "-i", "audio/midnight.flac", "-map", "0:v", "-map", "1:a",
-        "-vf", "settb=1/24,setpts=N,scale=flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p10le",
+        "-vf", "settb=1/24,setpts=N,scale=flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p10le,"
+        "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
         "-c:v", "libx265", "-preset", "medium", "-crf", str(crf), "-tag:v", "hvc1",
-        "-x265-params", "log-level=error:keyint=48:aq-mode=2:aq-strength=0.68:psy-rd=1.56:psy-rdoq=1.25:sao=0:vbv-maxrate=35500:vbv-bufsize=48000",
+        "-x265-params", "log-level=error:keyint=48:aq-mode=2:aq-strength=0.68:psy-rd=1.56:psy-rdoq=1.25:sao=0:vbv-maxrate=35500:vbv-bufsize=48000:"
+        "colorprim=bt709:transfer=bt709:colormatrix=bt709",
         "-r", str(FPS), *grade_args(), "-c:a", "aac", "-b:a", "320k", "-ar", "48000",
         "-movflags", "+faststart", "-t", "20", "-metadata", "title=After Midnight", temp
     ])
-    if frames(temp) != N:
-        raise RuntimeError("Unexpected frame count in master")
+    validate(temp)
     temp.replace(dest)
     print(f"Completed {dest} ({dest.stat().st_size/1e6:.2f} MB)")
 
