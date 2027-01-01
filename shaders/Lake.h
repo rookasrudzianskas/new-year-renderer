@@ -1,5 +1,5 @@
 #pragma once
-#include "Water.h"
+#include "Stone.h"
 inline float3 radiance(float3 direction, constant Frame& f, texture2d<half> sky,texture2d<half> bank,float rough=0.f) {
     float2 xy=project(direction,f);
     float2 uv=xy*.5f+.5f;
@@ -17,6 +17,7 @@ kernel void integrate(texture2d<half> sky [[texture(0)]],
                       texture2d<float,access::read_write> sum [[texture(1)]],
                       texture2d<half> bank [[texture(2)]],
                       texture2d<half> wake [[texture(3)]],
+                      texture3d<half> lut [[texture(4)]],
                       constant Frame& f [[buffer(0)]], uint2 tid [[thread_position_in_grid]]){
     float2 ndc=(float2(tid)+.5f+f.offset.xy)/f.size.xy*2.f-1.f;
     float3 d=skyRay(ndc,f);
@@ -43,6 +44,14 @@ kernel void integrate(texture2d<half> sky [[texture(0)]],
         float exposure=1.f/(.004f+fresnel(f.pose.x));
         float spec=pow(fresnel(cosI)*exposure,.59f);
         rgb=spec*radiance(reflection,f,sky,bank);
+        if(time>10.9f&&time<13.39f){
+            float3 originRay=float3(0,f.size.w,0);
+            float3 waterPosition=float3(point.x,s.x,point.y);
+            float4 mirror=stone(waterPosition,reflection,1.f,time,lut);
+            float4 direct=stone(originRay,incident,distance-s.x/d.y,time,lut);
+            rgb=mix(rgb,mirror.rgb*.49f,mirror.a);
+            rgb=mix(rgb,direct.rgb,direct.a);
+        }
         rgb+=float3(.00017f,.00057f,.00068f)*(1.f-fresnel(cosI));
     }
     if(f.exposure.x>.5f) rgb+=sum.read(tid).rgb;

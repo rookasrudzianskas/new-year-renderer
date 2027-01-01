@@ -237,7 +237,7 @@ struct Renderer {
             if(plumes.empty())plumes.push_back({});
             Command cmd=[queue commandBuffer];
             heavens(cmd,frame);
-            run(cmd,integrate,frame,accumulated,{sky,accumulated,bank,wake});
+            run(cmd,integrate,frame,accumulated,{sky,accumulated,bank,wake,lut});
             if(i+1==opt.spp) {
                 run(cmd,average,frame,pyramid[0],{accumulated,pyramid[0]});
                 for(int l=1;l<9;l++)run(cmd,reduce,frame,pyramid[l],{pyramid[l-1],pyramid[l]});
