@@ -1,0 +1,95 @@
+#pragma once
+#include "Types.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+
+constexpr float pi = 3.14159265359f;
+constexpr float rad = pi / 180.f;
+constexpr float aspect = 16.f/9.f;
+constexpr float tanF = 0.81f;
+constexpr float guard = 1.38f;
+constexpr float eye = 1.6f;
+inline float sat(float x) {return std::clamp(x,0.f,1.f);}
+inline float smooth(float a,float b,float x) {
+    float u=sat((x-a)/(b-a)); return u*u*(3.f-2.f*u);
+}
+inline float damp(float t,float rate){return -std::expm1(-rate*t)/rate;}
+inline float4 v4(float3 p,float w) {return {p.x,p.y,p.z,w};}
+
+// Independent deterministic streams keep the film identical when rendered in chunks.
+struct Random {
+    uint32_t s;
+    uint32_t bits() {
+        s=s*747796405u+2891336453u;
+        uint32_t h=((s>>((s>>28)+4))^s)*277803737u;
+        return h^(h>>22);
+    }
+    float u(){return (bits()>>8)*(1.f/16777216.f);}
+    float r(float a,float b){return a+(b-a)*u();}
+    bool chance(float p){return u()<p;}
+    float3 sphere(){
+        float z=r(-1,1), a=r(0,2*pi), f=sqrtf(1-z*z);
+        return {f*cosf(a),z,f*sinf(a)};
+    }
+};
+
+inline float pitch(float t) {
+    float tilt=sat((t-11.52f)/6.92f);
+    tilt=tilt*tilt*tilt*(10+tilt*(-15+6*tilt));
+    return rad*(52.35f-.068f*t+.12f*sinf(.84f*t)-46.25f*tilt);
+}
+inline Frame camera(float t,int width,int height,int sample,int samples,float shutter,uint32_t seed) {
+    float theta=pitch(t);
+    Random rng{seed};
+    Frame f{};
+    f.pose={sinf(theta),cosf(theta),tanF,t};
+    f.size={float(width),float(height),guard,eye};
+    f.exposure={float(sample),float(samples),shutter,rng.u()};
+    f.offset={samples==1 ? 0.f:rng.r(-.5f,.5f),samples==1 ? 0.f:rng.r(-.5f,.5f),0,0};
+    return f;
+}
+inline float3 skyPoint(float x,float y,float distance,float angle=52*rad) {
+    float v=y*tanF/aspect;
+    return simd_normalize(float3{x*tanF,sinf(angle)+v*cosf(angle),cosf(angle)-v*sinf(angle)})*distance;
+}
+
+enum Kind { Kamuro, Peony, Crown, Palm, Brocade, Dahlia, Strobe };
+struct Shell {
+    float time;
+    float3 p;
+    Kind kind;
+    int count;
+    float radius, duration;
+    float3 hot, end;
+};
+constexpr float3 honey={1,.53f,.16f}, champagne={1,.79f,.50f}, copper={1,.26f,.052f};
+constexpr float3 ruby={1,.031f,.062f}, cherry={1,.108f,.13f}, blue={.17f,.38f,1};
+constexpr float3 silver={.83f,.94f,1}, celadon={.16f,1,.64f}, lilac={.59f,.27f,1};
+inline std::vector<Shell> choreography(){
+    return {
+        {-1.85f,skyPoint(-.57f,-.48f,153),Kamuro,103,54,3.8f,honey,copper},
+        {-.55f,skyPoint(.41f,-.06f,155),Brocade,149,50,3.85f,champagne,honey},
+        {.55f,skyPoint(-.32f,.11f,133),Crown,168,42,2.50f,champagne,honey},
+        {1.48f,skyPoint(.275f,.27f,153),Peony,159,36,2.04f,ruby,champagne},
+        {1.78f,skyPoint(.54f,-.29f,175),Dahlia,98,35,2.09f,cherry,honey},
+        {2.92f,skyPoint(-.082f,-.07f,123),Kamuro,192,60,4.35f,honey,copper},
+        {4.65f,skyPoint(-.65f,.29f,193),Strobe,86,34,2.01f,celadon,silver},
+        {4.82f,skyPoint(.60f,.18f,162),Strobe,91,36,2.18f,celadon,silver},
+        {5.57f,skyPoint(.22f,-.21f,155),Crown,138,42,2.45f,champagne,copper},
+        {6.37f,skyPoint(-.27f,.03f,142),Brocade,147,51,3.78f,champagne,honey},
+        {7.86f,skyPoint(.53f,-.21f,156),Peony,125,39,2.18f,cherry,ruby},
+        {8.13f,skyPoint(-.57f,.27f,170),Peony,119,38,2.3f,ruby,cherry},
+        {8.92f,skyPoint(.09f,-.04f,124),Kamuro,222,58,4.72f,champagne,honey},
+        {9.18f,skyPoint(-.30f,-.38f,178),Palm,68,35,3.12f,honey,copper},
+        {9.40f,skyPoint(.38f,.37f,169),Palm,71,35,3.20f,honey,copper},
+        {13.68f,skyPoint(-.32f,-.06f,179,34*rad),Crown,160,52,3.18f,honey,champagne},
+        {14.51f,skyPoint(.42f,-.05f,190,20.5f*rad),Dahlia,123,40,2.7f,cherry,honey},
+        {15.60f,skyPoint(-.05f,0,222,14.4f*rad),Kamuro,167,42,4.20f,champagne,honey},
+        {16.32f,skyPoint(-.53f,0,246,11*rad),Peony,114,31,2.25f,cherry,honey},
+        {16.48f,skyPoint(.6f,0,240,10.8f*rad),Brocade,92,32,2.8f,champagne,copper},
+        {17.68f,skyPoint(.18f,0,276,9.3f*rad),Crown,128,27,2.15f,honey,champagne}
+    };
+}
