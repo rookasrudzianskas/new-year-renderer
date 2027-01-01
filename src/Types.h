@@ -32,3 +32,16 @@ struct Plume {
     float4 light;     // rgb, soft light radius
     float4 scatter;
 };
+
+// These are the bounds of the simulated air above the display site.
+#ifdef __METAL_VERSION__
+constant int nx=640,ny=320,nz=608;
+constant float spacing=.64f;
+#else
+constexpr int nx=640,ny=320,nz=608;
+constexpr float spacing=.64f;
+#endif
+struct Wisp {
+    float4 ball; // grid position and sigma
+    float4 weight;
+};

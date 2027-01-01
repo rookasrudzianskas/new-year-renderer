@@ -1,6 +1,6 @@
 #import <Metal/Metal.h>
 #import <Foundation/Foundation.h>
-#include "Fireworks.hpp"
+#include "Vapor.hpp"
 #include "Shore.hpp"
 #include <chrono>
 #include <filesystem>
@@ -49,6 +49,10 @@ struct Renderer {
     id<MTLLibrary> library;
     Texture sky,medium,accumulated,encoded,bank;
     Texture pyramid[9];
+    Texture density,light,lut;
+    Buffer grid;
+    Compute deposit,convertGrid,illuminate,makeNoise;
+    std::vector<Wisp> motes;
     Raster skyBase,sparks;
     Compute mist,integrate,average,reduce,diffuse,print;
     std::vector<Stroke> lines;
@@ -91,6 +95,53 @@ struct Renderer {
         [cmd waitUntilCompleted];
         check(cmd.error);
     }
+    Texture volume(int x,int y,int z,MTLPixelFormat fmt){
+        auto t=[MTLTextureDescriptor new];
+        t.textureType=MTLTextureType3D;
+        t.pixelFormat=fmt;
+        t.width=x;t.height=y;t.depth=z;
+        t.usage=MTLTextureUsageShaderRead|MTLTextureUsageShaderWrite;
+        t.storageMode=MTLStorageModePrivate;
+        return [device newTextureWithDescriptor:t];
+    }
+    void airspace(){
+        deposit=pipeline(@"deposit");convertGrid=pipeline(@"convertGrid");
+        illuminate=pipeline(@"illuminate");makeNoise=pipeline(@"makeNoise");
+        grid=[device newBufferWithLength:4*nx*ny*nz options:MTLResourceStorageModePrivate];
+        density=volume(nx,ny,nz,MTLPixelFormatR16Float);
+        light=volume(nx/4,ny/4,nz/4,MTLPixelFormatRGBA16Float);
+        lut=volume(128,128,128,MTLPixelFormatRGBA8Unorm);
+        Command cmd=[queue commandBuffer];
+        auto c=[cmd computeCommandEncoder];
+        [c setComputePipelineState:makeNoise];
+        [c setTexture:lut atIndex:0];
+        [c dispatchThreads:MTLSizeMake(128,128,128) threadsPerThreadgroup:MTLSizeMake(8,8,4)];
+        [c endEncoding];submit(cmd);
+    }
+    void traceAir(Command cmd,const Frame& f,Buffer haze){
+        vapor(display,f.pose.w,motes);
+        auto b=[cmd blitCommandEncoder];
+        [b fillBuffer:grid range:NSMakeRange(0,grid.length) value:0];
+        [b endEncoding];
+        auto c=[cmd computeCommandEncoder];
+        [c setBuffer:grid offset:0 atIndex:0];
+        if(!motes.empty()){
+            Buffer motebuf=[device newBufferWithBytes:motes.data() length:motes.size()*sizeof(Wisp) options:MTLResourceStorageModeShared];
+            [c setBuffer:motebuf offset:0 atIndex:1];
+            [c setComputePipelineState:deposit];
+            [c dispatchThreads:MTLSizeMake(32,motes.size(),1) threadsPerThreadgroup:MTLSizeMake(32,4,1)];
+        }
+        [c setTexture:density atIndex:0];
+        [c setComputePipelineState:convertGrid];
+        [c dispatchThreads:MTLSizeMake(nx,ny,nz) threadsPerThreadgroup:MTLSizeMake(8,8,4)];
+        [c setBytes:&f length:sizeof f atIndex:0];
+        [c setBuffer:haze offset:0 atIndex:1];
+        [c setTexture:light atIndex:0];
+        [c setComputePipelineState:illuminate];
+        [c dispatchThreads:MTLSizeMake(nx/4,ny/4,nz/4) threadsPerThreadgroup:MTLSizeMake(8,8,4)];
+        [c endEncoding];
+        run(cmd,mist,f,medium,{medium,density,light,lut},haze);
+    }
     void shore(){
         int width=16384,height=1024;
         std::vector<float> pixels(width*height*4);
@@ -126,7 +177,7 @@ struct Renderer {
         print=pipeline(@"printFilm");reduce=pipeline(@"reduce");diffuse=pipeline(@"diffuse");
         skyBase=graphics(@"backdropVertex",@"backdrop",false);
         sparks=graphics(@"sparkVertex",@"spark",true);
-        shore();
+        shore();airspace();
         fprintf(stderr,"%s • %dx%d • %d samples • %d frames\n",device.name.UTF8String,w,h,opt.spp,opt.frames);
     }
     void run(Command cmd,Compute cs,const Frame& f,Texture out,std::initializer_list<Texture> textures,Buffer auxiliary=nil){
@@ -141,7 +192,7 @@ struct Renderer {
     }
     void heavens(Command cmd,const Frame& f){
         Buffer haze=[device newBufferWithBytes:plumes.data() length:sizeof(Plume)*plumes.size() options:MTLResourceStorageModeShared];
-        run(cmd,mist,f,medium,{medium},haze);
+        traceAir(cmd,f,haze);
         auto rp=[MTLRenderPassDescriptor renderPassDescriptor];
         rp.colorAttachments[0].texture=sky;
         rp.colorAttachments[0].loadAction=MTLLoadActionDontCare;
