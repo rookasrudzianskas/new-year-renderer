@@ -1,0 +1,8 @@
+/build/
+/renders/
+.DS_Store
+__pycache__/
+*.o
+*.air
+*.metallib
+*.dat
