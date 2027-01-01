@@ -258,7 +258,8 @@ struct Renderer {
         for(int i=0;i<opt.spp;i++) @autoreleasepool {
             uint32_t seed=index*912383u+i*103581u;
             Random rng{seed};
-            double shutter=opt.shutter/opt.fps;
+            // Shorten the exposure while tracking the fast pebble.
+            double shutter=opt.shutter/opt.fps*(1-.46f*smooth(10.73f,11.19f,time)*smooth(13.96f,13.21f,time));
             double offset=opt.spp==1?0.0:((i+rng.r(.21f,.79f))/opt.spp-.5);
             Frame frame=camera(time+offset*shutter,w,h,i,opt.spp,shutter,rng.bits());
             display.evaluate(frame.pose.w,lines,plumes);

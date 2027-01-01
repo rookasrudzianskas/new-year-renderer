@@ -53,7 +53,7 @@ inline Frame camera(float t,int width,int height,int sample,int samples,float sh
     auto fract=[](float x){return x-floorf(x);};
     float u=fract(.5f+sample*.7548776662f),v=fract(.5f+sample*.5698402910f);
     float angle=2*kPi*v;
-    float radius=samples==1?0.f:.0074f*sqrtf(u)*(1.f-.014f*cosf(angle*9.f));
+    float radius=samples==1?0.f:.0069f*sqrtf(u)*(1.f-.014f*cosf(angle*9.f));
     float pull=smooth(10.85f,11.54f,t)*smooth(15.27f,13.07f,t);
     float mark=1.746f+.68f*smooth(11.45f,13.29f,t);
     float focus=1.f/(pull/mark+(1.f-pull)/158.f);

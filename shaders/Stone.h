@@ -34,8 +34,8 @@ inline float4 stone(float3 originRay,float3 ray,float limit,float time,texture3d
     float3 from=stoneCenter(time)-originRay;
     float close=dot(from,ray);
     float3 delta=from-close*ray;
-    if(dot(delta,delta)>.0022f||close<-.04f||close>limit+.05f)return 0;
-    float3 dims=float3(.0395f,.0118f,.032f);
+    if(dot(delta,delta)>.0028f||close<-.05f||close>limit+.05f)return 0;
+    float3 dims=float3(.0468f,.0142f,.0376f);
     float3x3 basis=pebbleFrame(time);
     float3 o=(-from*basis)/dims;
     float3 v=(ray*basis)/dims;
@@ -45,10 +45,13 @@ inline float4 stone(float3 originRay,float3 ray,float limit,float time,texture3d
     float t=(-b-sqrt(root))/a;
     if(t<0||t>limit)return 0;
     float3 st=o+v*t;
-    float3 localNormal=normalize(st/dims);
+    // Slightly asymmetric planes on a worn, flattened river stone.
+    float3 facet=float3(.123f*sin(st.z*4.f)-.081f*st.y,
+                        .061f*st.x-.087f*st.z,.094f*cos(st.x*5.f));
+    float3 localNormal=normalize((st+facet)/dims);
     float3 stoneTexture=float3(lut.sample(tile,st*.35f).rgb);
     float veins=noise3(lut,st*3.1f)+.6f*noise3(lut,st*15.3f)+.25f*(stoneTexture.r-.5f);
-    float3 n=normalize(basis*(localNormal+(stoneTexture-.5f)*.109f));
+    float3 n=normalize(basis*(localNormal+(stoneTexture-.5f)*.146f));
     float3 rim=normalize(float3(-.28f,.42f,1.f));
     float3 side=normalize(float3(.41f,.84f,.34f));
     float grazing=1.f-abs(dot(n,ray));
@@ -59,9 +62,14 @@ inline float4 stone(float3 originRay,float3 ray,float limit,float time,texture3d
     float3 reflected=reflect(ray,n);
     float wet=pow(saturate(dot(reflected,rim)),65.f);
     float gold=pow(saturate(dot(reflected,side)),105.f);
-    float edge=pow(grazing,3.55f);
-    I+=float3(.50f,.71f,1.f)*(.29f*wet+edge*.065f);
-    I+=float3(1,.62f,.32f)*(.82f*gold+.102f*edge)*(.57f+.6f*stoneTexture.g);
+    float edge=pow(grazing,2.52f);
+    I+=float3(.50f,.71f,1.f)*(.45f*wet+edge*.13f);
+    I+=float3(1,.62f,.32f)*(1.15f*gold+.19f*edge)*(.57f+.6f*stoneTexture.g);
     I+=float3(1,.63f,.29f)*pow(saturate(dot(reflected,normalize(float3(-.26f,.58f,.61f)))),20.f)*.21f;
+    // A broad, soft reflection of the cool sky on the upward facet.
+    I+=float3(.009f,.016f,.026f)*pow(saturate(n.y),3.7f);
+    float seam=abs(st.x+.317f*st.z-.26f+.08f*veins+.12f*st.z*st.z);
+    I+=float3(.032f,.037f,.041f)*fade(.072f,.018f,seam)*saturate(n.y);
+    I*=max(.41f,1.f+.51f*veins);
     return float4(I,1);
 }

@@ -75,15 +75,15 @@ kernel void integrate(texture2d<half> sky [[texture(0)]],
         // Glancing sky light and refraction on steep, close ripple faces.
         float2 gradient=s.yz;
         float slope2=dot(gradient,gradient);
-        float catching=slope2/(slope2+.0041f);
+        float catching=slope2/(slope2+.0067f);
         float ice=saturate(.49f+dot(gradient,float2(-3.3f,4.36f)));
         float glints=pow(saturate(6.7f*dot(gradient,float2(.78f,-.6258f))),4.f);
-        rgb+=catching*(float3(.009f,.019f,.031f)*ice+float3(.021f,.011f,.004f)*glints);
+        rgb+=catching*(float3(.0092f,.019f,.029f)*ice+float3(.021f,.011f,.004f)*glints);
         if(time>10.9f&&time<14.50f){
             float3 waterPosition=float3(point.x,s.x,point.y);
             float4 mirror=stone(waterPosition,reflection,1.f,time,lut);
             float4 direct=stone(originRay,incident,distance-s.x/d.y,time,lut);
-            rgb=mix(rgb,mirror.rgb*.49f,mirror.a);
+            rgb=mix(rgb,mirror.rgb*.41f,mirror.a);
             if(f.counts.y){
                 float4 reflected=spraySurface(waterPosition,reflection,1.2f,time,foam);
                 if(reflected.w<1.2f)rgb=dropLight(reflection,reflected.xyz,f,sky,bank)*.63f;

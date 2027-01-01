@@ -86,6 +86,6 @@ kernel void printFilm(texture2d<half> src [[texture(0)]], texture2d<half> bloom 
     float3 out=pow(saturate(filmic(color)),float3(1.f/2.35f));
     uint index=p.x+p.y*53939u+uint(f.pose.w*5139.f)*31337u;
     float grain=(hash(index)+hash(index^0x981e3acu)-1.f);
-    out+=.010f*grain;
+    out+=.0064f*grain;
     output.write(float4(out,1),p);
 }
